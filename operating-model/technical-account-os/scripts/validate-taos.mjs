@@ -43,8 +43,8 @@ export function validateAgainstSchema(value, schema, at = '$') {
   if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
     errors.push(`${at}: value ${JSON.stringify(value)} not in enum [${schema.enum.join(', ')}]`);
   }
-  if (typeof value === 'string' && typeof schema.minLength === 'number' && value.trim().length < schema.minLength) {
-    errors.push(`${at}: string length must be >= ${schema.minLength}`);
+  if (typeof value === 'string' && typeof schema.minLength === 'number' && Array.from(value).length < schema.minLength) {
+    errors.push(`${at}: string length must be >= ${schema.minLength} code points`);
   }
   if (typeof value === 'number') {
     if (typeof schema.minimum === 'number' && value < schema.minimum) {
@@ -92,11 +92,40 @@ export function validateAgainstSchema(value, schema, at = '$') {
 export function validateTap(tap) {
   const errors = validateAgainstSchema(tap, TAP_SCHEMA, '$');
   if (!tap || typeof tap !== 'object' || Array.isArray(tap)) return errors;
+
+  // Semantic non-blank checks kept separate from Draft 2020-12 code-point minLength semantics
+  for (const [label, val] of [
+    ['$.accountId', tap.accountId],
+    ['$.accountLabel', tap.accountLabel],
+    ['$.owners.accountDirector', tap.owners?.accountDirector],
+    ['$.owners.appliedAiArchitect', tap.owners?.appliedAiArchitect],
+    ['$.owners.customerSponsor', tap.owners?.customerSponsor],
+    ['$.owners.securityLead', tap.owners?.securityLead],
+    ['$.owners.deliveryLead', tap.owners?.deliveryLead],
+    ['$.expansionPlan.day30', tap.expansionPlan?.day30],
+    ['$.expansionPlan.day60', tap.expansionPlan?.day60],
+    ['$.expansionPlan.day90', tap.expansionPlan?.day90]
+  ]) {
+    if (typeof val === 'string' && val.trim().length === 0) {
+      errors.push(`${label}: must not be blank`);
+    }
+  }
+
   if (!Array.isArray(tap.useCases)) return errors;
 
   const seenIds = new Set();
   for (const uc of tap.useCases) {
     if (!uc || typeof uc !== 'object') continue;
+    for (const [label, val] of [
+      [`${uc.id || 'useCase'}.id`, uc.id],
+      [`${uc.id || 'useCase'}.title`, uc.title],
+      [`${uc.id || 'useCase'}.humanApprovalGate`, uc.humanApprovalGate],
+      [`${uc.id || 'useCase'}.killCriterion`, uc.killCriterion]
+    ]) {
+      if (typeof val === 'string' && val.trim().length === 0) {
+        errors.push(`${label}: must not be blank`);
+      }
+    }
     if (uc.id && seenIds.has(uc.id)) {
       errors.push(`Duplicate useCase.id: ${uc.id}`);
     }

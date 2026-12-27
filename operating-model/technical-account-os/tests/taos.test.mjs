@@ -60,3 +60,18 @@ test('validator executes full JSON Schema and rejects all 5 malformed production
   assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_APPROVAL_GATE')));
   assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_ROLLBACK_OWNER')));
 });
+
+test('validator measures Draft 2020-12 minLength in Unicode code points, not UTF-16 code units', () => {
+  const singleCodePoint = structuredClone(EXAMPLE_TAP);
+  singleCodePoint.useCases[0].id = '\u{1F600}'; // length 2 in UTF-16, 1 Unicode code point
+  const errors = validateTap(singleCodePoint);
+  assert.ok(errors.some((e) => e.includes('useCases[0].id') && e.includes('code points')));
+
+  const twoCodePoints = structuredClone(EXAMPLE_TAP);
+  twoCodePoints.useCases[0].id = '\u{1F600}a'; // 2 Unicode code points
+  assert.deepEqual(validateTap(twoCodePoints), []);
+
+  const whitespaceOnly = structuredClone(EXAMPLE_TAP);
+  whitespaceOnly.useCases[0].id = '   ';
+  assert.ok(validateTap(whitespaceOnly).some((e) => e.includes('must not be blank')));
+});
