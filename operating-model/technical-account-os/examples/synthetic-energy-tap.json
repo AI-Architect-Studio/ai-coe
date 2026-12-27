@@ -1,0 +1,83 @@
+{
+  "schema": "taos.technical-account-plan.v1",
+  "accountId": "example-solar-gmbh-synthetic",
+  "accountLabel": "Example Solar GmbH (Synthetic Reference Account)",
+  "dataClassification": "synthetic",
+  "updatedAt": "2026-12-27T00:00:00Z",
+  "owners": {
+    "accountDirector": "Account Director (Commercial Owner)",
+    "appliedAiArchitect": "Principal Applied AI Architect (Technical Account Owner)",
+    "customerSponsor": "Managing Director Operations",
+    "securityLead": "External IT / Compliance Reviewer",
+    "deliveryLead": "Deployment Engineering Lead"
+  },
+  "discovery": {
+    "systemOfRecord": "Odoo 19 Enterprise SaaS (synthetic mirror)",
+    "apiGateStatus": "open",
+    "dataQualityBlockers": [
+      "Missing primary SKU codes (default_code) on published catalog rows",
+      "No supplier spec PDF URL linked per SKU",
+      "No dated stock observation timestamp feed"
+    ],
+    "provenanceSummary": {
+      "measured": [
+        "Synthetic storefront read-only probe confirms 21 catalog rows and 0 SKUs",
+        "Unit-tested read-only JSON-2 adapter and deterministic BOM engine pass local checks"
+      ],
+      "modeled": [
+        "Inquiry drafting workflow modeled at 0.46-1.22 FTE capacity unlocked across 25-55 daily inquiries (requires 2-week shadow baseline)"
+      ],
+      "open": [
+        "ERP subscription plan tier allowing external JSON-2 API",
+        "Tax advisor confirmation for regional zero-VAT declaration rules",
+        "Production inquiry baseline log capture"
+      ]
+    }
+  },
+  "useCases": [
+    {
+      "id": "UC-01",
+      "title": "Grounded customer inquiry response drafting with human approval",
+      "status": "pov",
+      "priorityScore": 84,
+      "mode": "hybrid",
+      "surfaces": ["responses_api", "agents_sdk", "deterministic_erp"],
+      "evalBaselinePresent": true,
+      "humanApprovalGate": "Sales owner reviews and signs every quote draft before outbound send",
+      "rollbackOwner": "Sales Operations Lead",
+      "openBlockingGates": ["G-DATA-01", "G-PRIV-01"],
+      "killCriterion": "Stop agent expansion after 60 days if zero SKUs are backfilled and no draft reaches accepted status."
+    },
+    {
+      "id": "UC-02",
+      "title": "Deterministic structural carport configurator with MCP read surface",
+      "status": "pov",
+      "priorityScore": 77,
+      "mode": "hybrid",
+      "surfaces": ["mcp", "responses_api", "deterministic_erp"],
+      "evalBaselinePresent": true,
+      "humanApprovalGate": "Qualified structural engineer reviews every load calculation before binding offer",
+      "rollbackOwner": "Engineering Lead",
+      "openBlockingGates": ["G-DATA-01", "G-HITL-01", "G-PRIV-01"],
+      "killCriterion": "Halt MCP write exposure until read-only SKU and spec freshness checks pass for 30 consecutive days."
+    },
+    {
+      "id": "UC-03",
+      "title": "Internal engineering skill pack for ERP integration tests",
+      "status": "discovery",
+      "priorityScore": 72,
+      "mode": "agentic",
+      "surfaces": ["codex", "chatgpt_enterprise"],
+      "evalBaselinePresent": false,
+      "humanApprovalGate": "Cross-reviewer signs off every PR at exact head SHA",
+      "rollbackOwner": "Deployment Engineering Lead",
+      "openBlockingGates": ["G-EVAL-01", "G-REV-01"],
+      "killCriterion": "Drop custom skill maintenance if native repo CI tests fail to catch synthetic regressions."
+    }
+  ],
+  "expansionPlan": {
+    "day30": "Backfill master SKUs, confirm API plan gate, and run 2-week shadow logging on UC-01 to convert modeled savings into measured baseline.",
+    "day60": "Promote UC-01 through Readiness Gate into controlled pilot with OTel tracing, eval grading from operator edits, and signed approval interruptions.",
+    "day90": "Expand proven tool/eval contract to UC-02 read-only MCP channel and roll out Codex AGENTS.md/SKILL.md enablement pack (UC-03)."
+  }
+}

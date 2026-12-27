@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TechnicalAccountPlanV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "accountId",
+    "accountLabel",
+    "dataClassification",
+    "updatedAt",
+    "owners",
+    "discovery",
+    "useCases",
+    "expansionPlan"
+  ],
+  "properties": {
+    "schema": { "const": "taos.technical-account-plan.v1" },
+    "accountId": { "type": "string", "minLength": 2 },
+    "accountLabel": { "type": "string", "minLength": 2 },
+    "dataClassification": { "type": "string", "enum": ["synthetic", "public", "private"] },
+    "updatedAt": { "type": "string" },
+    "owners": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accountDirector", "appliedAiArchitect", "customerSponsor", "securityLead", "deliveryLead"],
+      "properties": {
+        "accountDirector": { "type": "string", "minLength": 1 },
+        "appliedAiArchitect": { "type": "string", "minLength": 1 },
+        "customerSponsor": { "type": "string", "minLength": 1 },
+        "securityLead": { "type": "string", "minLength": 1 },
+        "deliveryLead": { "type": "string", "minLength": 1 }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["systemOfRecord", "apiGateStatus", "dataQualityBlockers", "provenanceSummary"],
+      "properties": {
+        "systemOfRecord": { "type": "string" },
+        "apiGateStatus": { "type": "string", "enum": ["verified", "open", "blocked"] },
+        "dataQualityBlockers": { "type": "array", "items": { "type": "string" } },
+        "provenanceSummary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["measured", "modeled", "open"],
+          "properties": {
+            "measured": { "type": "array", "items": { "type": "string" } },
+            "modeled": { "type": "array", "items": { "type": "string" } },
+            "open": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "useCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priorityScore",
+          "mode",
+          "surfaces",
+          "evalBaselinePresent",
+          "humanApprovalGate",
+          "rollbackOwner",
+          "openBlockingGates",
+          "killCriterion"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 2 },
+          "title": { "type": "string", "minLength": 3 },
+          "status": { "type": "string", "enum": ["discovery", "pov", "pilot", "production", "parked"] },
+          "priorityScore": { "type": "number", "minimum": 0, "maximum": 100 },
+          "mode": { "type": "string", "enum": ["deterministic", "hybrid", "agentic"] },
+          "surfaces": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["chatgpt_enterprise", "responses_api", "agents_sdk", "codex", "mcp", "deterministic_erp"]
+            }
+          },
+          "evalBaselinePresent": { "type": "boolean" },
+          "humanApprovalGate": { "type": "string", "minLength": 2 },
+          "rollbackOwner": { "type": "string" },
+          "openBlockingGates": { "type": "array", "items": { "type": "string" } },
+          "killCriterion": { "type": "string", "minLength": 5 }
+        }
+      }
+    },
+    "expansionPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day30", "day60", "day90"],
+      "properties": {
+        "day30": { "type": "string", "minLength": 5 },
+        "day60": { "type": "string", "minLength": 5 },
+        "day90": { "type": "string", "minLength": 5 }
+      }
+    }
+  }
+}
