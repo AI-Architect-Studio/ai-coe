@@ -25,6 +25,14 @@ node --test operating-model/technical-account-os/tests/taos.test.mjs
 
 The validator fails closed: any Technical Account Plan claiming `status: "production"` while holding an `OPEN` blocking gate, missing an evaluation baseline, or missing a rollback owner exits non-zero.
 
+## Industry playbooks (Amsterdam / EMEA Enterprise)
+
+| Vertical | Playbook | Key Reference Patterns |
+|---|---|---|
+| High-tech & semiconductors | [01-high-tech-semiconductors.md](industry-playbooks/01-high-tech-semiconductors.md) | ASML, NXP, Cisco — IP/export-control isolation, deterministic EDA/CAD boundaries, bounded coding agents |
+| Telecommunications | [02-telecommunications.md](industry-playbooks/02-telecommunications.md) | Deutsche Telekom, SK Telecom — BSS/OSS separation, telco-tuned RAG, NOC/CX latency & cost gates |
+| Financial services & digital natives | [03-financial-services-digital-natives.md](industry-playbooks/03-financial-services-digital-natives.md) | BBVA, Morgan Stanley, Klarna, BNP Paribas, Deutsche Bank, bunq (AWS Bedrock) — DORA/EU AI Act, MRM, deterministic ledgers |
+
 ## Relationship to the existing `ai-coe` six-loop model
 
 - `01-intake.md` → feeds Stage 1 (Discovery & qualification) and Stage 2 (Use-case prioritization)
