@@ -1,7 +1,7 @@
 {
   "schema": "taos.technical-account-plan.v1",
-  "accountId": "example-solar-gmbh-synthetic",
-  "accountLabel": "Example Solar GmbH (Synthetic Reference Account)",
+  "accountId": "example-industrial-rfq-fictional",
+  "accountLabel": "Example Industrial Systems GmbH (Fictional Reference Account)",
   "dataClassification": "synthetic",
   "updatedAt": "2026-12-27T00:00:00Z",
   "owners": {
@@ -12,7 +12,7 @@
     "deliveryLead": "Deployment Engineering Lead"
   },
   "discovery": {
-    "systemOfRecord": "Odoo 19 Enterprise SaaS (synthetic mirror)",
+    "systemOfRecord": "Generic Cloud ERP SaaS (fictional reference)",
     "apiGateStatus": "open",
     "dataQualityBlockers": [
       "Missing primary SKU codes (default_code) on published catalog rows",
@@ -25,7 +25,7 @@
         "Reference schema validation and negative gate tests execute locally in Node.js"
       ],
       "modeled": [
-        "Illustrative 2-FTE inquiry drafting scenario modeled at 0.52-1.58 FTE gross capacity unlocked across 25-42 daily inquiries (215 workdays, <=3,440 manual hrs/yr; not production telemetry)"
+        "Purely fictional 3-person sales-desk RFQ triage scenario (15-30 RFQs/day, 0.35-0.90 FTE illustrative range; zero live customer data)"
       ],
       "open": [
         "ERP subscription plan tier allowing external JSON-2 API",
