@@ -26,10 +26,37 @@ test('readiness gate fails closed when promoting use case to production with ope
 test('readiness gate fails closed when eval baseline or rollback owner is missing', () => {
   const invalid = structuredClone(EXAMPLE_TAP);
   invalid.discovery.apiGateStatus = 'verified';
+  invalid.discovery.dataQualityBlockers = [];
   invalid.useCases[2].status = 'production';
   invalid.useCases[2].openBlockingGates = [];
   invalid.useCases[2].rollbackOwner = '';
   const errors = validateTap(invalid);
   assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_EVAL_BASELINE')));
+  assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_ROLLBACK_OWNER')));
+});
+
+test('validator executes full JSON Schema and rejects all 5 malformed production bypass vectors', () => {
+  const invalid = structuredClone(EXAMPLE_TAP);
+  invalid.discovery.apiGateStatus = 'verified';
+  // Vector 1: non-empty discovery.dataQualityBlockers remains set
+  // Vector 2: missing humanApprovalGate
+  delete invalid.useCases[0].humanApprovalGate;
+  // Vector 3: string "false" instead of boolean evalBaselinePresent
+  invalid.useCases[0].evalBaselinePresent = 'false';
+  // Vector 4: numeric rollbackOwner
+  invalid.useCases[0].rollbackOwner = 12345;
+  // Vector 5: null expansionPlan
+  invalid.expansionPlan = null;
+  invalid.useCases[0].status = 'production';
+  invalid.useCases[0].openBlockingGates = [];
+
+  const errors = validateTap(invalid);
+  assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_DATA_QUALITY_BLOCKERS')));
+  assert.ok(errors.some((e) => e.includes('humanApprovalGate: missing required property')));
+  assert.ok(errors.some((e) => e.includes('evalBaselinePresent: expected boolean, got string')));
+  assert.ok(errors.some((e) => e.includes('rollbackOwner: expected string, got number')));
+  assert.ok(errors.some((e) => e.includes('expansionPlan: expected object, got null')));
+  assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_EVAL_BASELINE')));
+  assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_APPROVAL_GATE')));
   assert.ok(errors.some((e) => e.includes('PRODUCTION_BLOCKED_MISSING_ROLLBACK_OWNER')));
 });

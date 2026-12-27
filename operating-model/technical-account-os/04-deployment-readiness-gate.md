@@ -17,4 +17,4 @@ No use case moves from `pilot` / `pov` to `production` until every applicable co
 
 ## Programmatic enforcement
 
-`scripts/validate-taos.mjs` checks every `technical-account-plan.json` document: if any use case has `status: "production"` while `openBlockingGates` is non-empty, `evalBaselinePresent` is `false`, or `rollbackOwner` is blank, validation exits `1`.
+`scripts/validate-taos.mjs` validates every `technical-account-plan.json` document against `schemas/technical-account-plan.schema.json` (types, enums, required keys, `additionalProperties: false`, numeric/length bounds) and fails closed on `status: "production"` when any of these checks fail: `discovery.apiGateStatus === "verified"`, `discovery.dataQualityBlockers` is empty, `openBlockingGates` is empty, `evalBaselinePresent === true`, `humanApprovalGate` is a non-empty string (`>= 5` chars), and `rollbackOwner` is a non-empty string (`>= 2` chars). External legal, privacy, security, and signed-review artifacts in the eight-gate checklist above remain **manual human evidence** — the script does not certify them automatically.

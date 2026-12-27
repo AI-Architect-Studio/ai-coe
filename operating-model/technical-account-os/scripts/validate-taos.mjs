@@ -4,6 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TAOS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SCHEMA_PATH = path.join(TAOS_ROOT, 'schemas', 'technical-account-plan.schema.json');
+const TAP_SCHEMA = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
+
 const REQUIRED_DOCS = [
   'README.md',
   'ASSET-RECONCILIATION-MAP.md',
@@ -17,56 +20,106 @@ const REQUIRED_DOCS = [
   'examples/synthetic-energy-tap.json'
 ];
 
-export function validateTap(tap) {
+export function validateAgainstSchema(value, schema, at = '$') {
   const errors = [];
-  if (!tap || typeof tap !== 'object') return ['TAP must be an object'];
-  if (tap.schema !== 'taos.technical-account-plan.v1') errors.push('Invalid schema constant');
-  for (const key of ['accountId', 'accountLabel', 'dataClassification', 'updatedAt', 'owners', 'discovery', 'useCases', 'expansionPlan']) {
-    if (!(key in tap)) errors.push(`Missing required field: ${key}`);
-  }
-  if (!['synthetic', 'public', 'private'].includes(tap.dataClassification)) {
-    errors.push(`Invalid dataClassification: ${tap.dataClassification}`);
-  }
-  for (const role of ['accountDirector', 'appliedAiArchitect', 'customerSponsor', 'securityLead', 'deliveryLead']) {
-    if (!tap.owners?.[role] || typeof tap.owners[role] !== 'string' || !tap.owners[role].trim()) {
-      errors.push(`Missing owner role: ${role}`);
-    }
-  }
-  if (!['verified', 'open', 'blocked'].includes(tap.discovery?.apiGateStatus)) {
-    errors.push(`Invalid discovery.apiGateStatus: ${tap.discovery?.apiGateStatus}`);
-  }
-  if (!Array.isArray(tap.useCases) || tap.useCases.length === 0) {
-    errors.push('useCases must be a non-empty array');
+  if ('const' in schema && value !== schema.const) {
+    errors.push(`${at}: expected const ${JSON.stringify(schema.const)}, got ${JSON.stringify(value)}`);
     return errors;
   }
+  if (schema.type) {
+    const allowed = Array.isArray(schema.type) ? schema.type : [schema.type];
+    const actual = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+    const isInt = typeof value === 'number' && Number.isInteger(value);
+    const matches = allowed.some((t) => {
+      if (t === 'integer') return isInt;
+      if (t === 'number') return typeof value === 'number' && Number.isFinite(value);
+      return t === actual;
+    });
+    if (!matches) {
+      errors.push(`${at}: expected ${allowed.join('|')}, got ${actual}`);
+      return errors;
+    }
+  }
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
+    errors.push(`${at}: value ${JSON.stringify(value)} not in enum [${schema.enum.join(', ')}]`);
+  }
+  if (typeof value === 'string' && typeof schema.minLength === 'number' && value.trim().length < schema.minLength) {
+    errors.push(`${at}: string length must be >= ${schema.minLength}`);
+  }
+  if (typeof value === 'number') {
+    if (typeof schema.minimum === 'number' && value < schema.minimum) {
+      errors.push(`${at}: value ${value} < minimum ${schema.minimum}`);
+    }
+    if (typeof schema.maximum === 'number' && value > schema.maximum) {
+      errors.push(`${at}: value ${value} > maximum ${schema.maximum}`);
+    }
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === 'number' && value.length < schema.minItems) {
+      errors.push(`${at}: array length ${value.length} < minItems ${schema.minItems}`);
+    }
+    if (schema.items) {
+      value.forEach((item, idx) => {
+        errors.push(...validateAgainstSchema(item, schema.items, `${at}[${idx}]`));
+      });
+    }
+  } else if (value && typeof value === 'object') {
+    if (Array.isArray(schema.required)) {
+      for (const req of schema.required) {
+        if (!(req in value)) {
+          errors.push(`${at}.${req}: missing required property`);
+        }
+      }
+    }
+    if (schema.additionalProperties === false && schema.properties) {
+      for (const key of Object.keys(value)) {
+        if (!(key in schema.properties)) {
+          errors.push(`${at}.${key}: unexpected property`);
+        }
+      }
+    }
+    if (schema.properties) {
+      for (const [key, subSchema] of Object.entries(schema.properties)) {
+        if (key in value) {
+          errors.push(...validateAgainstSchema(value[key], subSchema, `${at}.${key}`));
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+export function validateTap(tap) {
+  const errors = validateAgainstSchema(tap, TAP_SCHEMA, '$');
+  if (!tap || typeof tap !== 'object' || Array.isArray(tap)) return errors;
+  if (!Array.isArray(tap.useCases)) return errors;
+
   const seenIds = new Set();
   for (const uc of tap.useCases) {
-    if (!uc.id || seenIds.has(uc.id)) errors.push(`Duplicate or missing useCase.id: ${uc.id}`);
-    seenIds.add(uc.id);
-    if (typeof uc.priorityScore !== 'number' || uc.priorityScore < 0 || uc.priorityScore > 100) {
-      errors.push(`${uc.id}: priorityScore must be in [0, 100]`);
+    if (!uc || typeof uc !== 'object') continue;
+    if (uc.id && seenIds.has(uc.id)) {
+      errors.push(`Duplicate useCase.id: ${uc.id}`);
     }
-    if (!['discovery', 'pov', 'pilot', 'production', 'parked'].includes(uc.status)) {
-      errors.push(`${uc.id}: invalid status ${uc.status}`);
-    }
-    if (!Array.isArray(uc.openBlockingGates)) {
-      errors.push(`${uc.id}: openBlockingGates must be an array`);
-    }
-    if (!uc.killCriterion || String(uc.killCriterion).trim().length < 5) {
-      errors.push(`${uc.id}: missing killCriterion`);
-    }
-    // Fail-closed Readiness Gate enforcement
+    if (uc.id) seenIds.add(uc.id);
+
+    // Fail-closed programmatic production gates (subset of manual checklist; see 04-deployment-readiness-gate.md)
     if (uc.status === 'production') {
       if (tap.discovery?.apiGateStatus !== 'verified') {
         errors.push(`${uc.id}: PRODUCTION_BLOCKED_API_GATE (${tap.discovery?.apiGateStatus})`);
       }
+      if (Array.isArray(tap.discovery?.dataQualityBlockers) && tap.discovery.dataQualityBlockers.length > 0) {
+        errors.push(`${uc.id}: PRODUCTION_BLOCKED_DATA_QUALITY_BLOCKERS (${tap.discovery.dataQualityBlockers.length})`);
+      }
       if (Array.isArray(uc.openBlockingGates) && uc.openBlockingGates.length > 0) {
         errors.push(`${uc.id}: PRODUCTION_BLOCKED_OPEN_GATES (${uc.openBlockingGates.join(', ')})`);
       }
-      if (!uc.evalBaselinePresent) {
+      if (uc.evalBaselinePresent !== true) {
         errors.push(`${uc.id}: PRODUCTION_BLOCKED_MISSING_EVAL_BASELINE`);
       }
-      if (!uc.rollbackOwner || !String(uc.rollbackOwner).trim()) {
+      if (typeof uc.humanApprovalGate !== 'string' || uc.humanApprovalGate.trim().length < 5) {
+        errors.push(`${uc.id}: PRODUCTION_BLOCKED_MISSING_APPROVAL_GATE`);
+      }
+      if (typeof uc.rollbackOwner !== 'string' || uc.rollbackOwner.trim().length < 2) {
         errors.push(`${uc.id}: PRODUCTION_BLOCKED_MISSING_ROLLBACK_OWNER`);
       }
     }
@@ -109,7 +162,7 @@ function main() {
     for (const e of all) console.error(`FAIL ${e}`);
     process.exit(1);
   }
-  console.log(`PASS validate-taos: ${REQUIRED_DOCS.length} files, links clean, TAP ${tap.accountId} valid (${tap.useCases.length} use cases).`);
+  console.log(`PASS validate-taos: ${REQUIRED_DOCS.length} files, links clean, schema enforced, TAP ${tap.accountId} valid (${tap.useCases.length} use cases).`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

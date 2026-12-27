@@ -21,11 +21,11 @@
     ],
     "provenanceSummary": {
       "measured": [
-        "Synthetic storefront read-only probe confirms 21 catalog rows and 0 SKUs",
-        "Unit-tested read-only JSON-2 adapter and deterministic BOM engine pass local checks"
+        "Illustrative fixture only: no live customer probe is attached to this fictional synthetic account",
+        "Reference schema validation and negative gate tests execute locally in Node.js"
       ],
       "modeled": [
-        "Inquiry drafting workflow modeled at 0.46-1.22 FTE capacity unlocked across 25-55 daily inquiries (requires 2-week shadow baseline)"
+        "Illustrative 2-FTE inquiry drafting scenario modeled at 0.52-1.58 FTE gross capacity unlocked across 25-42 daily inquiries (215 workdays, <=3,440 manual hrs/yr; not production telemetry)"
       ],
       "open": [
         "ERP subscription plan tier allowing external JSON-2 API",
